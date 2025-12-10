@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2025-2026 College Football Playoff Bracket</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@400;700&family=Oswald:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Roboto Condensed', sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+        }
+        .bracket-title { font-family: 'Oswald', sans-serif; }
+        .team-card { transition: all 0.3s ease; }
+        .team-card:hover { transform: scale(1.02); box-shadow: 0 8px 25px rgba(0,0,0,0.4); }
+        .team-card.clickable { cursor: pointer; }
+        .team-card.clickable:hover { box-shadow: 0 0 15px rgba(234, 179, 8, 0.5); }
+        .bye-badge { animation: pulse 2s infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.7; } }
+        .prediction-panel {
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+        .score-input {
+            width: 50px;
+            text-align: center;
+            background: rgba(31, 41, 55, 0.8);
+            border: 2px solid #4b5563;
+            border-radius: 8px;
+            color: white;
+            font-size: 18px;
+            font-weight: bold;
+            padding: 8px;
+        }
+        .score-input:focus {
+            outline: none;
+            border-color: #eab308;
+            box-shadow: 0 0 10px rgba(234, 179, 8, 0.3);
+        }
+        .winner-glow {
+            box-shadow: 0 0 20px rgba(34, 197, 94, 0.6);
+            border: 2px solid #22c55e !important;
+        }
+        .loser-fade { opacity: 0.5; }
+        .locked-badge {
+            background: linear-gradient(135deg, #22c55e, #16a34a);
+            animation: none;
+        }
+        .matchup-container {
+            position: relative;
+        }
+        .predict-btn {
+            transition: all 0.2s ease;
+        }
+        .predict-btn:hover {
+            transform: scale(1.05);
+        }
+    </style>
+</head>
+<body class="py-6 px-4">
+    <!-- Header -->
+    <div class="text-center mb-4">
+        <h1 class="bracket-title text-3xl md:text-4xl font-bold text-white mb-1 tracking-wider">
+            COLLEGE FOOTBALL PLAYOFF
+        </h1>
+        <div class="text-lg text-yellow-400 font-semibold tracking-widest">2025-2026 SEASON</div>
+        <div class="text-sm text-gray-400 mt-1">12-Team Bracket - Official Seeding (December 7, 2025)</div>
+        <div class="mt-2 text-xs text-emerald-400">Click on any matchup to make your prediction!</div>
+    </div>
+
+    <!-- Prediction Stats Bar -->
+    <div class="max-w-4xl mx-auto mb-4 bg-gray-900 bg-opacity-60 rounded-lg p-3 border border-gray-700">
+        <div class="flex flex-wrap justify-center gap-4 text-sm">
+            <div class="flex items-center gap-2">
+                <span class="text-gray-400">Predictions Made:</span>
+                <span id="predictions-count" class="text-yellow-400 font-bold">0 / 11</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <span class="text-gray-400">Your Champion:</span>
+                <span id="predicted-champion" class="text-emerald-400 font-bold">TBD</span>
+            </div>
+            <button onclick="resetAllPredictions()" class="px-3 py-1 bg-red-600 hover:bg-red-700 text-white text-xs rounded-lg transition-colors">
+                Reset All
+            </button>
+        </div>
+    </div>
+
+    <!-- Bracket Container -->
+    <div id="bracket-container" class="max-w-7xl mx-auto overflow-x-auto pb-6">
+        <!-- Bracket will be rendered by JavaScript -->
+    </div>
+
+    <!-- Teams Grid -->
+    <div class="max-w-5xl mx-auto mt-6 bg-gray-900 bg-opacity-50 rounded-xl p-5 border border-gray-700 border-opacity-50">
+        <div class="text-center text-sm text-gray-400 mb-4 font-semibold tracking-wider">ALL 12 TEAMS</div>
+        <div id="teams-grid" class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-2">
+            <!-- Teams will be rendered by JavaScript -->
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="text-center mt-6 text-gray-500 text-xs">
+        <p>College Football Playoff - 2025-2026 Season</p>
+        <p class="mt-1">Click any matchup to predict scores and advance winners</p>
+    </div>
+
+    <!-- Prediction Modal -->
+    <div id="prediction-modal" class="fixed inset-0 bg-black bg-opacity-70 hidden items-center justify-center z-50" onclick="closePredictionModal(event)">
+        <div class="prediction-panel bg-gray-900 rounded-2xl p-6 max-w-md w-full mx-4 border border-yellow-500 border-opacity-50" onclick="event.stopPropagation()">
+            <div class="text-center mb-4">
+                <div id="modal-game-label" class="text-yellow-400 font-bold text-sm tracking-wider mb-1">GAME A</div>
+                <div id="modal-venue" class="text-cyan-400 text-xs"></div>
+            </div>
+
+            <!-- Team 1 -->
+            <div id="modal-team1" class="flex items-center justify-between bg-gray-800 rounded-lg p-3 mb-3">
+                <div class="flex items-center gap-3">
+                    <div id="modal-team1-seed" class="w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm"></div>
+                    <div>
+                        <div id="modal-team1-name" class="font-bold text-white"></div>
+                        <div id="modal-team1-record" class="text-xs text-gray-400"></div>
+                    </div>
+                </div>
+                <input type="number" id="modal-score1" class="score-input" min="0" max="99" placeholder="0">
+            </div>
+
+            <div class="text-center text-gray-500 text-xs font-bold my-2">VS</div>
+
+            <!-- Team 2 -->
+            <div id="modal-team2" class="flex items-center justify-between bg-gray-800 rounded-lg p-3 mb-4">
+                <div class="flex items-center gap-3">
+                    <div id="modal-team2-seed" class="w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm"></div>
+                    <div>
+                        <div id="modal-team2-name" class="font-bold text-white"></div>
+                        <div id="modal-team2-record" class="text-xs text-gray-400"></div>
+                    </div>
+                </div>
+                <input type="number" id="modal-score2" class="score-input" min="0" max="99" placeholder="0">
+            </div>
+
+            <!-- Buttons -->
+            <div class="flex gap-3">
+                <button onclick="closePredictionModal()" class="flex-1 py-3 bg-gray-700 hover:bg-gray-600 text-white rounded-lg font-semibold transition-colors">
+                    Cancel
+                </button>
+                <button onclick="lockPrediction()" class="flex-1 py-3 bg-gradient-to-r from-yellow-500 to-yellow-600 hover:from-yellow-600 hover:to-yellow-700 text-black rounded-lg font-bold transition-all">
+                    Lock Prediction
+                </button>
+            </div>
+
+            <!-- Clear prediction button (shown when already predicted) -->
+            <button id="clear-prediction-btn" onclick="clearCurrentPrediction()" class="hidden w-full mt-3 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-semibold transition-colors">
+                Clear This Prediction
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Team Data
+        const teams = {
+            indiana: { id: 'indiana', name: 'Indiana', seed: 1, record: '13-0', conf: 'Big Ten Champ', primary: '#990000', secondary: '#FFFDD0' },
+            ohioState: { id: 'ohioState', name: 'Ohio State', seed: 2, record: '12-1', conf: 'At-Large', primary: '#BB0000', secondary: '#666666' },
+            georgia: { id: 'georgia', name: 'Georgia', seed: 3, record: '12-1', conf: 'SEC Champ', primary: '#BA0C2F', secondary: '#000000' },
+            texasTech: { id: 'texasTech', name: 'Texas Tech', seed: 4, record: '12-1', conf: 'Big 12 Champ', primary: '#CC0000', secondary: '#000000' },
+            oregon: { id: 'oregon', name: 'Oregon', seed: 5, record: '12-1', conf: 'At-Large', primary: '#154733', secondary: '#FEE123' },
+            oleMiss: { id: 'oleMiss', name: 'Ole Miss', seed: 6, record: '11-2', conf: 'At-Large', primary: '#14213D', secondary: '#CE1126' },
+            texasAM: { id: 'texasAM', name: 'Texas A&M', seed: 7, record: '11-2', conf: 'At-Large', primary: '#500000', secondary: '#FFFFFF' },
+            oklahoma: { id: 'oklahoma', name: 'Oklahoma', seed: 8, record: '11-2', conf: 'At-Large', primary: '#841617', secondary: '#FDF9D8' },
+            alabama: { id: 'alabama', name: 'Alabama', seed: 9, record: '11-2', conf: 'At-Large', primary: '#9E1B32', secondary: '#FFFFFF' },
+            miami: { id: 'miami', name: 'Miami', seed: 10, record: '11-2', conf: 'At-Large', primary: '#F47321', secondary: '#005030' },
+            tulane: { id: 'tulane', name: 'Tulane', seed: 11, record: '11-2', conf: 'AAC Champ', primary: '#006747', secondary: '#87CEEB' },
+            jamesMadison: { id: 'jamesMadison', name: 'James Madison', seed: 12, record: '12-1', conf: 'Sun Belt Champ', primary: '#450084', secondary: '#CBB677' }
+        };
+
+        // Game Structure
+        const games = {
+            // First Round
+            gameA: { id: 'gameA', label: 'GAME A', round: 'first', team1: 'oregon', team2: 'jamesMadison', venue: 'Autzen Stadium', nextGame: 'roseBowl', nextSlot: 'team2' },
+            gameB: { id: 'gameB', label: 'GAME B', round: 'first', team1: 'oleMiss', team2: 'tulane', venue: 'Vaught-Hemingway Stadium', nextGame: 'sugarBowl', nextSlot: 'team2' },
+            gameC: { id: 'gameC', label: 'GAME C', round: 'first', team1: 'texasAM', team2: 'miami', venue: 'Kyle Field', nextGame: 'cottonBowl', nextSlot: 'team2' },
+            gameD: { id: 'gameD', label: 'GAME D', round: 'first', team1: 'oklahoma', team2: 'alabama', venue: 'Oklahoma Memorial Stadium', nextGame: 'orangeBowl', nextSlot: 'team2' },
+            // Quarterfinals
+            roseBowl: { id: 'roseBowl', label: 'ROSE BOWL', round: 'quarter', team1: 'indiana', team2: null, venue: 'Pasadena, CA', nextGame: 'semi1', nextSlot: 'team1', bowlColor: 'text-pink-400' },
+            sugarBowl: { id: 'sugarBowl', label: 'SUGAR BOWL', round: 'quarter', team1: 'georgia', team2: null, venue: 'New Orleans, LA', nextGame: 'semi1', nextSlot: 'team2', bowlColor: 'text-green-400' },
+            cottonBowl: { id: 'cottonBowl', label: 'COTTON BOWL', round: 'quarter', team1: 'ohioState', team2: null, venue: 'Arlington, TX', nextGame: 'semi2', nextSlot: 'team1', bowlColor: 'text-blue-400' },
+            orangeBowl: { id: 'orangeBowl', label: 'ORANGE BOWL', round: 'quarter', team1: 'texasTech', team2: null, venue: 'Miami Gardens, FL', nextGame: 'semi2', nextSlot: 'team2', bowlColor: 'text-orange-400' },
+            // Semifinals
+            semi1: { id: 'semi1', label: 'SEMIFINAL 1', round: 'semi', team1: null, team2: null, venue: 'TBD', nextGame: 'championship', nextSlot: 'team1' },
+            semi2: { id: 'semi2', label: 'SEMIFINAL 2', round: 'semi', team1: null, team2: null, venue: 'TBD', nextGame: 'championship', nextSlot: 'team2' },
+            // Championship
+            championship: { id: 'championship', label: 'NATIONAL CHAMPIONSHIP', round: 'final', team1: null, team2: null, venue: 'Mercedes-Benz Stadium, Atlanta', nextGame: null, nextSlot: null }
+        };
+
+        // Predictions State
+        let predictions = {};
+        let currentGameId = null;
+
+        // Load predictions from localStorage
+        function loadPredictions() {
+            const saved = localStorage.getItem('cfp2025_predictions');
+            if (saved) {
+                predictions = JSON.parse(saved);
+                applyAllPredictions();
+            }
+        }
+
+        // Save predictions to localStorage
+        function savePredictions() {
+            localStorage.setItem('cfp2025_predictions', JSON.stringify(predictions));
+        }
+
+        // Apply all saved predictions
+        function applyAllPredictions() {
+            // Process in order: first round, then quarters, then semis, then final
+            const order = ['gameA', 'gameB', 'gameC', 'gameD', 'roseBowl', 'sugarBowl', 'cottonBowl', 'orangeBowl', 'semi1', 'semi2', 'championship'];
+            order.forEach(gameId => {
+                if (predictions[gameId]) {
+                    const pred = predictions[gameId];
+                    advanceWinner(gameId, pred.winner, pred.score1, pred.score2);
+                }
+            });
+            updateStats();
+            renderBracket();
+        }
+
+        // Get team by ID
+        function getTeam(teamId) {
+            return teamId ? teams[teamId] : null;
+        }
+
+        // Create team card HTML
+        function createTeamCard(team, options = {}) {
+            const { showBye = false, isWinner = false, isLoser = false, score = null } = options;
+
+            if (!team) {
+                const placeholder = options.placeholder || 'TBD';
+                return `
+                    <div class="w-52 h-14 bg-gray-800 bg-opacity-50 rounded-lg border-2 border-dashed border-gray-600 flex items-center justify-center">
+                        <span class="text-gray-400 text-xs">${placeholder}</span>
+                    </div>
+                `;
+            }
+
+            const winnerClass = isWinner ? 'winner-glow' : '';
+            const loserClass = isLoser ? 'loser-fade' : '';
+
+            return `
+                <div class="team-card w-52 h-14 rounded-lg overflow-hidden shadow-lg ${winnerClass} ${loserClass}"
+                     style="background: linear-gradient(135deg, ${team.primary} 0%, ${team.primary}dd 100%); border-left: 4px solid ${team.secondary};">
+                    <div class="h-full px-3 py-2 flex items-center justify-between">
+                        <div class="flex items-center">
+                            <div class="w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs shadow-md mr-2"
+                                 style="background-color: ${team.secondary}; color: ${team.primary};">${team.seed}</div>
+                            <div>
+                                <div class="font-bold text-white text-sm tracking-wide">${team.name}</div>
+                                <div class="text-xs text-gray-200 opacity-80">${team.record}</div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            ${score !== null ? `<span class="text-white font-bold text-lg">${score}</span>` : ''}
+                            ${showBye ? '<div class="bye-badge bg-yellow-500 text-black text-xs font-bold px-2 py-0.5 rounded">BYE</div>' : ''}
+                            ${isWinner ? '<div class="locked-badge text-white text-xs font-bold px-2 py-0.5 rounded">W</div>' : ''}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Create matchup HTML
+        function createMatchup(game) {
+            const team1 = getTeam(game.team1);
+            const team2 = getTeam(game.team2);
+            const pred = predictions[game.id];
+
+            const isPlayable = team1 && team2;
+            const clickHandler = isPlayable ? `onclick="openPredictionModal('${game.id}')"` : '';
+            const clickableClass = isPlayable ? 'cursor-pointer hover:bg-gray-800 hover:bg-opacity-30 rounded-xl p-2 -m-2 transition-all' : '';
+
+            let team1Options = { showBye: game.round === 'quarter' && !pred };
+            let team2Options = {};
+
+            if (pred) {
+                team1Options = {
+                    isWinner: pred.winner === game.team1,
+                    isLoser: pred.winner === game.team2,
+                    score: pred.score1
+                };
+                team2Options = {
+                    isWinner: pred.winner === game.team2,
+                    isLoser: pred.winner === game.team1,
+                    score: pred.score2
+                };
+            }
+
+            // Placeholder text for empty slots
+            if (!team2 && game.round === 'quarter') {
+                const sourceGame = Object.values(games).find(g => g.nextGame === game.id);
+                team2Options.placeholder = sourceGame ? `Winner ${sourceGame.label}` : 'TBD';
+            }
+            if (!team1 && game.round !== 'quarter') {
+                team1Options.placeholder = getPlaceholderText(game.id, 'team1');
+            }
+            if (!team2 && game.round !== 'quarter') {
+                team2Options.placeholder = getPlaceholderText(game.id, 'team2');
+            }
+
+            const labelColor = game.bowlColor || 'text-yellow-400';
+            const bgClass = game.round === 'quarter' ? 'bg-gray-900 bg-opacity-40 rounded-xl p-3 border border-gray-700 border-opacity-50' :
+                           game.round === 'semi' ? 'bg-gradient-to-br from-gray-900 to-gray-800 bg-opacity-60 rounded-xl p-4 border border-yellow-500 border-opacity-30' :
+                           game.round === 'final' ? 'bg-gradient-to-br from-gray-900 to-gray-800 rounded-xl p-4 border-2 border-yellow-500 border-opacity-50' : '';
+
+            return `
+                <div class="matchup-container flex flex-col items-center ${clickableClass}" ${clickHandler}>
+                    <div class="text-xs ${labelColor} font-semibold mb-1 tracking-wider">${game.label}</div>
+                    <div class="${bgClass}">
+                        ${createTeamCard(team1, team1Options)}
+                        <div class="flex items-center justify-center my-1">
+                            <span class="text-gray-500 text-xs font-bold">VS</span>
+                        </div>
+                        ${createTeamCard(team2, team2Options)}
+                        ${isPlayable && !pred ? '<div class="text-center mt-2"><span class="text-xs text-yellow-400 opacity-70">Click to predict</span></div>' : ''}
+                    </div>
+                    <div class="text-xs text-cyan-400 mt-1 font-medium">${game.venue}</div>
+                </div>
+            `;
+        }
+
+        // Get placeholder text for empty slots
+        function getPlaceholderText(gameId, slot) {
+            if (gameId === 'semi1') {
+                return slot === 'team1' ? 'Rose Bowl Winner' : 'Sugar Bowl Winner';
+            }
+            if (gameId === 'semi2') {
+                return slot === 'team1' ? 'Cotton Bowl Winner' : 'Orange Bowl Winner';
+            }
+            if (gameId === 'championship') {
+                return slot === 'team1' ? 'Semifinal 1 Winner' : 'Semifinal 2 Winner';
+            }
+            return 'TBD';
+        }
+
+        // Render the full bracket
+        function renderBracket() {
+            const container = document.getElementById('bracket-container');
+
+            container.innerHTML = `
+                <div class="flex items-start justify-center gap-3 min-w-max px-4">
+                    <!-- FIRST ROUND -->
+                    <div class="flex flex-col">
+                        <div class="text-center mb-3">
+                            <div class="bracket-title text-base font-bold text-white tracking-wider">FIRST ROUND</div>
+                            <div class="text-xs text-gray-400">December 20-21</div>
+                        </div>
+                        <div class="flex flex-col gap-6">
+                            ${createMatchup(games.gameA)}
+                            ${createMatchup(games.gameB)}
+                            ${createMatchup(games.gameC)}
+                            ${createMatchup(games.gameD)}
+                        </div>
+                    </div>
+
+                    <!-- Connectors -->
+                    <div class="flex flex-col justify-around pt-10" style="height: 680px;">
+                        <div class="w-8 h-0.5 bg-gradient-to-r from-yellow-500 to-yellow-600"></div>
+                        <div class="w-8 h-0.5 bg-gradient-to-r from-yellow-500 to-yellow-600"></div>
+                        <div class="w-8 h-0.5 bg-gradient-to-r from-yellow-500 to-yellow-600"></div>
+                        <div class="w-8 h-0.5 bg-gradient-to-r from-yellow-500 to-yellow-600"></div>
+                    </div>
+
+                    <!-- QUARTERFINALS -->
+                    <div class="flex flex-col">
+                        <div class="text-center mb-3">
+                            <div class="bracket-title text-base font-bold text-white tracking-wider">QUARTERFINALS</div>
+                            <div class="text-xs text-gray-400">Dec 31 - Jan 1</div>
+                        </div>
+                        <div class="flex flex-col gap-4">
+                            ${createMatchup(games.roseBowl)}
+                            ${createMatchup(games.sugarBowl)}
+                            ${createMatchup(games.cottonBowl)}
+                            ${createMatchup(games.orangeBowl)}
+                        </div>
+                    </div>
+
+                    <!-- Connectors -->
+                    <div class="flex flex-col justify-around pt-10" style="height: 680px;">
+                        <div class="flex items-center">
+                            <div class="w-4 h-0.5 bg-gradient-to-r from-yellow-500 to-yellow-600"></div>
+                            <div class="flex flex-col">
+                                <div class="h-20 w-0.5 bg-gradient-to-b from-yellow-500 to-yellow-600"></div>
+                                <div class="w-4 h-0.5 bg-gradient-to-r from-yellow-500 to-yellow-600"></div>
+                                <div class="h-20 w-0.5 bg-gradient-to-b from-yellow-500 to-yellow-600"></div>
+                            </div>
+                        </div>
+                        <div class="flex items-center">
+                            <div class="w-4 h-0.5 bg-gradient-to-r from-yellow-500 to-yellow-600"></div>
+                            <div class="flex flex-col">
+                                <div class="h-20 w-0.5 bg-gradient-to-b from-yellow-500 to-yellow-600"></div>
+                                <div class="w-4 h-0.5 bg-gradient-to-r from-yellow-500 to-yellow-600"></div>
+                                <div class="h-20 w-0.5 bg-gradient-to-b from-yellow-500 to-yellow-600"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SEMIFINALS -->
+                    <div class="flex flex-col">
+                        <div class="text-center mb-3">
+                            <div class="bracket-title text-base font-bold text-white tracking-wider">SEMIFINALS</div>
+                            <div class="text-xs text-gray-400">January 9-10, 2026</div>
+                        </div>
+                        <div class="flex flex-col gap-16 mt-12">
+                            ${createMatchup(games.semi1)}
+                            ${createMatchup(games.semi2)}
+                        </div>
+                    </div>
+
+                    <!-- Connectors -->
+                    <div class="flex flex-col justify-center pt-10" style="height: 680px;">
+                        <div class="flex items-center">
+                            <div class="w-4 h-0.5 bg-gradient-to-r from-yellow-500 to-yellow-600"></div>
+                            <div class="flex flex-col">
+                                <div class="h-32 w-0.5 bg-gradient-to-b from-yellow-500 to-yellow-600"></div>
+                                <div class="w-4 h-0.5 bg-gradient-to-r from-yellow-500 to-yellow-600"></div>
+                                <div class="h-32 w-0.5 bg-gradient-to-b from-yellow-500 to-yellow-600"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- CHAMPIONSHIP -->
+                    <div class="flex flex-col items-center justify-center pt-10" style="height: 680px;">
+                        <div class="text-center mb-3">
+                            <div class="bracket-title text-base font-bold text-white tracking-wider">CHAMPIONSHIP</div>
+                            <div class="text-xs text-gray-400">January 20, 2026</div>
+                        </div>
+                        <div class="mt-4">
+                            ${createChampionshipSlot()}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Create championship slot
+        function createChampionshipSlot() {
+            const game = games.championship;
+            const team1 = getTeam(game.team1);
+            const team2 = getTeam(game.team2);
+            const pred = predictions.championship;
+            const champion = pred ? getTeam(pred.winner) : null;
+
+            const isPlayable = team1 && team2;
+            const clickHandler = isPlayable ? `onclick="openPredictionModal('championship')"` : '';
+            const clickableClass = isPlayable ? 'cursor-pointer' : '';
+
+            if (champion) {
+                return `
+                    <div class="flex flex-col items-center">
+                        <div class="text-sm text-yellow-400 font-bold mb-2 tracking-wider">NATIONAL CHAMPION</div>
+                        <div class="relative">
+                            <div class="team-card w-60 h-16 rounded-xl overflow-hidden shadow-2xl winner-glow"
+                                 style="background: linear-gradient(135deg, ${champion.primary} 0%, ${champion.primary}dd 100%); border: 3px solid #22c55e;">
+                                <div class="h-full px-4 py-2 flex items-center justify-between">
+                                    <div class="flex items-center">
+                                        <div class="w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm shadow-md mr-3"
+                                             style="background-color: ${champion.secondary}; color: ${champion.primary};">${champion.seed}</div>
+                                        <div>
+                                            <div class="font-bold text-white text-lg tracking-wide">${champion.name}</div>
+                                            <div class="text-xs text-gray-200">${champion.record}</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="absolute -top-4 left-1/2 transform -translate-x-1/2 text-3xl">&#127942;</div>
+                        </div>
+                        <div class="text-xs text-cyan-400 mt-2 font-medium">${game.venue}</div>
+                        <button onclick="openPredictionModal('championship')" class="mt-2 text-xs text-yellow-400 hover:text-yellow-300 underline">Edit prediction</button>
+                    </div>
+                `;
+            }
+
+            return `
+                <div class="flex flex-col items-center ${clickableClass}" ${clickHandler}>
+                    <div class="text-sm text-yellow-400 font-bold mb-2 tracking-wider">NATIONAL CHAMPION</div>
+                    <div class="relative">
+                        ${isPlayable ? `
+                            <div class="bg-gray-800 bg-opacity-60 rounded-xl p-4 border border-yellow-500 border-opacity-30">
+                                ${createTeamCard(team1, { placeholder: 'Semifinal 1 Winner' })}
+                                <div class="flex items-center justify-center my-1">
+                                    <span class="text-gray-500 text-xs font-bold">VS</span>
+                                </div>
+                                ${createTeamCard(team2, { placeholder: 'Semifinal 2 Winner' })}
+                                <div class="text-center mt-2"><span class="text-xs text-yellow-400 opacity-70">Click to predict champion</span></div>
+                            </div>
+                        ` : `
+                            <div class="w-60 h-16 bg-gray-800 bg-opacity-50 rounded-xl border-4 border-dashed border-yellow-500 border-opacity-50 flex items-center justify-center">
+                                <span class="text-yellow-500 text-opacity-70 font-bold">TBD</span>
+                            </div>
+                        `}
+                        <div class="absolute -top-4 left-1/2 transform -translate-x-1/2 text-3xl">&#127942;</div>
+                    </div>
+                    <div class="text-xs text-cyan-400 mt-2 font-medium">${game.venue}</div>
+                </div>
+            `;
+        }
+
+        // Open prediction modal
+        function openPredictionModal(gameId) {
+            currentGameId = gameId;
+            const game = games[gameId];
+            const team1 = getTeam(game.team1);
+            const team2 = getTeam(game.team2);
+            const pred = predictions[gameId];
+
+            document.getElementById('modal-game-label').textContent = game.label;
+            document.getElementById('modal-venue').textContent = game.venue;
+
+            // Team 1
+            document.getElementById('modal-team1-seed').textContent = team1.seed;
+            document.getElementById('modal-team1-seed').style.backgroundColor = team1.secondary;
+            document.getElementById('modal-team1-seed').style.color = team1.primary;
+            document.getElementById('modal-team1-name').textContent = team1.name;
+            document.getElementById('modal-team1-record').textContent = team1.record;
+            document.getElementById('modal-team1').style.borderLeft = `4px solid ${team1.primary}`;
+
+            // Team 2
+            document.getElementById('modal-team2-seed').textContent = team2.seed;
+            document.getElementById('modal-team2-seed').style.backgroundColor = team2.secondary;
+            document.getElementById('modal-team2-seed').style.color = team2.primary;
+            document.getElementById('modal-team2-name').textContent = team2.name;
+            document.getElementById('modal-team2-record').textContent = team2.record;
+            document.getElementById('modal-team2').style.borderLeft = `4px solid ${team2.primary}`;
+
+            // Scores
+            document.getElementById('modal-score1').value = pred ? pred.score1 : '';
+            document.getElementById('modal-score2').value = pred ? pred.score2 : '';
+
+            // Show/hide clear button
+            document.getElementById('clear-prediction-btn').classList.toggle('hidden', !pred);
+
+            // Show modal
+            document.getElementById('prediction-modal').classList.remove('hidden');
+            document.getElementById('prediction-modal').classList.add('flex');
+            document.getElementById('modal-score1').focus();
+        }
+
+        // Close prediction modal
+        function closePredictionModal(event) {
+            if (event && event.target !== event.currentTarget) return;
+            document.getElementById('prediction-modal').classList.add('hidden');
+            document.getElementById('prediction-modal').classList.remove('flex');
+            currentGameId = null;
+        }
+
+        // Lock prediction
+        function lockPrediction() {
+            const score1 = parseInt(document.getElementById('modal-score1').value) || 0;
+            const score2 = parseInt(document.getElementById('modal-score2').value) || 0;
+
+            if (score1 === score2) {
+                alert('Scores cannot be tied! Please enter different scores.');
+                return;
+            }
+
+            const game = games[currentGameId];
+            const winner = score1 > score2 ? game.team1 : game.team2;
+
+            // Clear downstream predictions if winner changed
+            if (predictions[currentGameId] && predictions[currentGameId].winner !== winner) {
+                clearDownstreamPredictions(currentGameId);
+            }
+
+            predictions[currentGameId] = {
+                score1: score1,
+                score2: score2,
+                winner: winner
+            };
+
+            advanceWinner(currentGameId, winner, score1, score2);
+            savePredictions();
+            updateStats();
+            renderBracket();
+            closePredictionModal();
+        }
+
+        // Advance winner to next game
+        function advanceWinner(gameId, winnerId, score1, score2) {
+            const game = games[gameId];
+            if (game.nextGame && game.nextSlot) {
+                games[game.nextGame][game.nextSlot] = winnerId;
+            }
+        }
+
+        // Clear downstream predictions
+        function clearDownstreamPredictions(gameId) {
+            const game = games[gameId];
+            if (game.nextGame) {
+                // Clear the next game's team slot
+                games[game.nextGame][game.nextSlot] = game.round === 'quarter' ? null :
+                    (game.nextSlot === 'team1' ? games[game.nextGame].team1 : null);
+
+                // Remove prediction for next game
+                if (predictions[game.nextGame]) {
+                    delete predictions[game.nextGame];
+                    clearDownstreamPredictions(game.nextGame);
+                }
+            }
+        }
+
+        // Clear current prediction
+        function clearCurrentPrediction() {
+            if (currentGameId) {
+                clearDownstreamPredictions(currentGameId);
+
+                // Reset game state
+                const game = games[currentGameId];
+                if (game.nextGame && game.nextSlot) {
+                    games[game.nextGame][game.nextSlot] = null;
+                }
+
+                delete predictions[currentGameId];
+                savePredictions();
+                updateStats();
+                renderBracket();
+                closePredictionModal();
+            }
+        }
+
+        // Reset all predictions
+        function resetAllPredictions() {
+            if (confirm('Are you sure you want to reset all predictions?')) {
+                predictions = {};
+
+                // Reset game state
+                games.roseBowl.team2 = null;
+                games.sugarBowl.team2 = null;
+                games.cottonBowl.team2 = null;
+                games.orangeBowl.team2 = null;
+                games.semi1.team1 = null;
+                games.semi1.team2 = null;
+                games.semi2.team1 = null;
+                games.semi2.team2 = null;
+                games.championship.team1 = null;
+                games.championship.team2 = null;
+
+                savePredictions();
+                updateStats();
+                renderBracket();
+            }
+        }
+
+        // Update stats display
+        function updateStats() {
+            const count = Object.keys(predictions).length;
+            document.getElementById('predictions-count').textContent = `${count} / 11`;
+
+            const champion = predictions.championship ? getTeam(predictions.championship.winner) : null;
+            document.getElementById('predicted-champion').textContent = champion ? champion.name : 'TBD';
+        }
+
+        // Render teams grid
+        function renderTeamsGrid() {
+            const grid = document.getElementById('teams-grid');
+            const sortedTeams = Object.values(teams).sort((a, b) => a.seed - b.seed);
+
+            grid.innerHTML = sortedTeams.map(team => `
+                <div class="flex items-center gap-2 p-2 rounded-lg" style="background-color: ${team.primary}33;">
+                    <div class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0"
+                         style="background-color: ${team.primary}; color: ${team.secondary};">${team.seed}</div>
+                    <div class="text-xs min-w-0">
+                        <div class="text-white font-medium truncate">${team.name}</div>
+                        <div class="text-gray-400">${team.record}</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            renderTeamsGrid();
+            loadPredictions();
+            renderBracket();
+            updateStats();
+        });
+
+        // Handle escape key
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closePredictionModal();
+            }
+            if (e.key === 'Enter' && currentGameId) {
+                lockPrediction();
+            }
+        });
+    </script>
+</body>
+</html>
